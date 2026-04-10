@@ -1,77 +1,55 @@
-# SYSTEM-DESIGN.md
+# AKB48 Member API - System Design
 
 ## 1. Problem Statement & Requirements
 ### Problem Statement
-This app is a Simple REST API that provides information about the Japanese idol group AKB48. It is designed for fans and developers who want a programmatic way to access data about AKB48 members, their teams, and their generations. It solves the problem of having to manually scrape wikis or fan sites for structured data about the group.
+A REST API providing historical data for the Japanese idol group AKB48, specifically focused on the **Original Generations 1, 2, and 3**. It tracks member profiles, debut teams, and strictly accurate A-side Senbatsu participation.
 
-### Requirements
-#### Functional
-- [ ] Feature 1: Retrieve a list of all AKB48 members.
-- [ ] Feature 2: Retrieve a specific member's details by their ID.
-- [ ] Feature 3: Add a new member to the database (POST request).
-- [ ] Feature 4: Filter members by their Team (e.g., Team A, Team K).
+### Functional Requirements
+- **Member Directory**: Retrieve profiles for all 51 original members.
+- **Lineage Integrity**: Members are locked to their debut teams (A, K, B).
+- **Senbatsu Archives**: Access accurate participation lists for the first 34 major singles (Indies to *Koi Suru Fortune Cookie*).
+- **Royal Court (Rankings)**: Rank members by their total count of title-track appearances.
+- **Search & Filter**: Filter members by team or search by name.
 
-#### Non-Functional
-- Language: Python 3
-- Framework: Flask
-- No external database: Use local SQLite
-- Must run locally on the developer's machine
-
-## 2. Architecture & Tech Stack
+## 2. Architecture
 ### Tech Stack
-| Layer | Choice |
-|---|---|
-| Language | Python 3 |
-| Framework | Flask |
-| Storage | SQLite |
-| Testing | pytest |
+- **Framework**: Flask (Python)
+- **Database**: SQLite3
+- **CORS**: Enabled for frontend integration.
+- **Testing**: Pytest
 
-### Project Structure
-project/
-├── app.py           # Main entry point and app initialization
-├── models.py        # Database models and schema setup
-├── routes.py        # API endpoints and logic
-├── db.py            # Database connection and initialization
-├── tests/
-│   └── test_api.py  # Unit and integration tests
-└── requirements.txt # Python dependencies
+### Endpoints
+- `GET /members`: List all original members.
+- `GET /members/<id>`: Get detailed profile with Senbatsu history.
+- `GET /members/rankings`: Get the "Royal Court" ranked by participations.
+- `GET /senbatsu`: List all 34 archived singles.
+- `GET /senbatsu/<id>/members`: List title-track participants for a specific single.
 
-## 3. Data Model & API Contracts
-### Data Model
-#### Entities
-- **Member**: 
-  - `id` (Integer, Primary Key)
-  - `name` (String, e.g., "Yuko Oshima")
-  - `team` (String, e.g., "Team K")
-  - `generation` (Integer, e.g., 2)
+## 3. Data Model
+- **Member**: name, name_jp (Kanji), original team, generation, profile_pic URL.
+- **Senbatsu**: single name.
+- **Member_Senbatsu**: Many-to-Many relationship tracking title-track appearances.
 
-### API Contracts
-#### GET /members
-- Effect: Returns a list of all members in the database.
-- Returns: `[{"id": 1, "name": "Mayu Watanabe", "team": "Team B", "generation": 3}]`
+## 4. Deployment & Public Access
+To publish this API so it can be accessed by the wiki or other apps:
 
-#### GET /members/<id>
-- Effect: Returns a single member by their ID.
-- Returns: `{"id": 1, "name": "Mayu Watanabe", "team": "Team B", "generation": 3}` (or 404 if not found)
+### Deployment via Render (Recommended)
+1. Create a GitHub repository and push this code.
+2. Sign up at [Render.com](https://render.com).
+3. Create a new **Web Service** and connect your repository.
+4. Set the **Start Command** to: `gunicorn app:app` (ensure `gunicorn` is in `requirements.txt`).
+5. Once deployed, Render will provide a public URL (e.g., `https://akb48-api.onrender.com`).
 
-#### GET /members?team=<team_name>
-- Effect: Returns a list of members filtered by team.
-- Returns: Array of member JSON objects.
+### Updating the Wiki
+Once deployed, change the `API_URL` in your `wiki.html` to your new public Render URL:
+```javascript
+const API_URL = 'https://your-public-app-name.onrender.com';
+```
 
-#### POST /members
-- Body: `{"name": "Mion Mukaichi", "team": "Team A", "generation": 15}`
-- Returns: `{"message": "Member added successfully", "id": 2}` (201 Created)
+## 5. Development
+### How to Run Locally
+1. `pip install -r requirements.txt`
+2. `python app.py`
 
-## 4. Testing Procedure
-### Testing Plan
-#### Unit Tests
-- [ ] Fetching all members returns a 200 OK status.
-- [ ] Fetching a non-existent member ID returns a 404 Not Found.
-- [ ] Posting valid member data successfully creates a record.
-- [ ] Filtering by team returns only members of that team.
-
-#### Integration Tests
-- [ ] Full flow: POST a new member → GET that specific member by ID to verify data matches.
-
-#### How to Run
-pytest tests/ -v
+### How to Run Tests
+`python -m pytest tests/test_api.py`
